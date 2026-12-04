@@ -11,3 +11,56 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum BookingStatus {
+  CONFIRMED
+  PENDING
+  CANCELED
+}
+
+enum SeatStatus {
+  AVAILABLE
+  BOOKED
+}
+
+model Show {
+  id         Int       @id @default(autoincrement())
+  movieTitle String
+  venueName  String
+  showTime   DateTime
+  price      Int
+  seats      Seat[]
+  bookings   Booking[]
+}
+
+model Seat {
+  id           Int           @id @default(autoincrement())
+  seatNumber   String
+  status       SeatStatus    @default(AVAILABLE)
+  showId       Int
+  show         Show          @relation(fields: [showId], references: [id])
+  bookingSeats BookingSeat[]
+
+  @@unique([showId, seatNumber])
+}
+
+model Booking {
+  id             Int           @id @default(autoincrement())
+  status         BookingStatus
+  sessionId      String
+  idempotencyKey String?       @unique
+  createdAt      DateTime      @default(now())
+  bookingSeat    BookingSeat[]
+  showId         Int
+  show           Show          @relation(fields: [showId], references: [id])
+}
+
+model BookingSeat {
+  id        Int     @id @default(autoincrement())
+  seatId    Int
+  seat      Seat    @relation(fields: [seatId], references: [id])
+  bookingId Int
+  booking   Booking @relation(fields: [bookingId], references: [id])
+
+  @@unique([seatId])
+}
